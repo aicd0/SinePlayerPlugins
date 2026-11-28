@@ -83,12 +83,7 @@ internal class AutoScoreCore
 
     private static bool IsTargetMedia(IMediaModel media)
     {
-        if (!media.Tags.TryGetValue("Type", out IMediaTagCategory? category))
-        {
-            return false;
-        }
-
-        return category.Tags.Contains("Manga");
+        return true;
     }
 
     private static int CalculateRelativeScore(int absoluteScore)
