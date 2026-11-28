@@ -47,6 +47,11 @@ internal class UpdateReleaseDateFeature
                     continue;
                 }
 
+                if (!NeedsUpdate(media, releaseDate, newTitle))
+                {
+                    continue;
+                }
+
                 mediaToUpdate.Add(new(media, releaseDate, newTitle));
                 continue;
             }
@@ -56,7 +61,13 @@ internal class UpdateReleaseDateFeature
             {
                 // Only the release date is derived from the "(yyyy)" prefix, the title is left untouched.
                 int year = Math.Clamp(int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture), DateTime.MinValue.Year, DateTime.MaxValue.Year);
-                mediaToUpdate.Add(new(media, new DateTime(year, 1, 1), null));
+                DateTime releaseDate = new(year, 1, 1);
+                if (!NeedsUpdate(media, releaseDate, null))
+                {
+                    continue;
+                }
+
+                mediaToUpdate.Add(new(media, releaseDate, null));
             }
         }
 
@@ -127,6 +138,15 @@ internal class UpdateReleaseDateFeature
                 .Build();
             await PluginService.PluginContext.EnqueueDialog(failedOptions);
         }
+    }
+
+    private static bool NeedsUpdate(IMediaModel media, DateTime releaseDate, string? newTitle)
+    {
+        // Skip items that would end up with both the title and the release date unchanged.
+        DateTime? currentReleaseDate = media.ReleaseDate;
+        bool dateChanged = !currentReleaseDate.HasValue || currentReleaseDate.Value.Date != releaseDate.Date;
+        bool titleChanged = newTitle is not null && !string.Equals(media.Title1, newTitle, StringComparison.Ordinal);
+        return dateChanged || titleChanged;
     }
 
     private static DateTime ClampToValidDate(string value)
