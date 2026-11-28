@@ -6,8 +6,7 @@ This project contains plugins that can work with [Sine Player](https://github.co
 
 | Name | Description |
 | ---- | ----------- |
-| DuplicationDetection | Detects similar images in a comic using PHash. Display results in a dialog. |
-| EHLinker | Automatically import comic tags from E-Hentai. Display gallery comments in the sidebar. |
+| - | - |
 
 ## Development
 

@@ -18,11 +18,14 @@ internal class UpdateReleaseDateFeature
     private const string TAG = nameof(UpdateReleaseDateFeature);
 
     private static readonly Regex sDatePrefixRegex = new(@"^(\d{8}) - (.+)$", RegexOptions.Compiled);
+    private static readonly Regex sYearPrefixRegex = new(@"^\(([0-9]{4})\) \S", RegexOptions.Compiled);
+
+    private readonly record struct MediaUpdate(IMediaModel Media, DateTime ReleaseDate, string? NewTitle);
 
     public async Task UpdateReleaseDates()
     {
         IEnumerable<long> ids = await PluginService.PluginContext.SearchMedia(string.Empty);
-        List<Tuple<IMediaModel, DateTime, string>> mediaToUpdate = [];
+        List<MediaUpdate> mediaToUpdate = [];
         foreach (long id in ids)
         {
             IMediaModel? media = await PluginService.PluginContext.GetMedia(id);
@@ -31,21 +34,30 @@ internal class UpdateReleaseDateFeature
                 continue;
             }
 
-            Match match = sDatePrefixRegex.Match(media.Title1 ?? string.Empty);
-            if (!match.Success)
+            string title = media.Title1 ?? string.Empty;
+
+            Match match = sDatePrefixRegex.Match(title);
+            if (match.Success)
             {
+                DateTime releaseDate = ClampToValidDate(match.Groups[1].Value);
+
+                string newTitle = match.Groups[2].Value.Trim();
+                if (string.IsNullOrEmpty(newTitle))
+                {
+                    continue;
+                }
+
+                mediaToUpdate.Add(new(media, releaseDate, newTitle));
                 continue;
             }
 
-            DateTime releaseDate = ClampToValidDate(match.Groups[1].Value);
-
-            string newTitle = match.Groups[2].Value.Trim();
-            if (string.IsNullOrEmpty(newTitle))
+            match = sYearPrefixRegex.Match(title);
+            if (match.Success)
             {
-                continue;
+                // Only the release date is derived from the "(yyyy)" prefix, the title is left untouched.
+                int year = Math.Clamp(int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture), DateTime.MinValue.Year, DateTime.MaxValue.Year);
+                mediaToUpdate.Add(new(media, new DateTime(year, 1, 1), null));
             }
-
-            mediaToUpdate.Add(new(media, releaseDate, newTitle));
         }
 
         if (mediaToUpdate.Count == 0)
@@ -55,14 +67,17 @@ internal class UpdateReleaseDateFeature
 
         StringBuilder stringBuilder = new();
         stringBuilder.AppendLine("The following medias will be updated:");
-        foreach (Tuple<IMediaModel, DateTime, string> tuple in mediaToUpdate)
+        foreach (MediaUpdate update in mediaToUpdate)
         {
-            IMediaModel media = tuple.Item1;
-            DateTime releaseDate = tuple.Item2;
-            string newTitle = tuple.Item3;
+            IMediaModel media = update.Media;
+            DateTime releaseDate = update.ReleaseDate;
             DateTime? currentReleaseDate = media.ReleaseDate;
             stringBuilder.AppendLine($"  {media.Location}");
-            stringBuilder.AppendLine($"    Title: {media.Title1}  =>  {newTitle}");
+            if (update.NewTitle is not null)
+            {
+                stringBuilder.AppendLine($"    Title: {media.Title1}  =>  {update.NewTitle}");
+            }
+
             stringBuilder.AppendLine($"    Release date: {(currentReleaseDate.HasValue ? currentReleaseDate.Value.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture) : "none")}  =>  {releaseDate.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture)}");
         }
 
@@ -78,15 +93,16 @@ internal class UpdateReleaseDateFeature
         }
 
         List<IMediaModel> failedMedias = [];
-        foreach (Tuple<IMediaModel, DateTime, string> tuple in mediaToUpdate)
+        foreach (MediaUpdate update in mediaToUpdate)
         {
-            IMediaModel media = tuple.Item1;
-            DateTime releaseDate = tuple.Item2;
-            string newTitle = tuple.Item3;
+            IMediaModel media = update.Media;
             try
             {
-                await media.SetReleaseDate(releaseDate);
-                await media.SetTitle1(newTitle);
+                await media.SetReleaseDate(update.ReleaseDate);
+                if (update.NewTitle is not null)
+                {
+                    await media.SetTitle1(update.NewTitle);
+                }
             }
             catch (Exception e)
             {
