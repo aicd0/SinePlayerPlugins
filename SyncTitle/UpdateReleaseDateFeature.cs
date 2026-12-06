@@ -17,10 +17,10 @@ internal class UpdateReleaseDateFeature
 {
     private const string TAG = nameof(UpdateReleaseDateFeature);
 
-    private static readonly Regex sDatePrefixRegex = new(@"^(\d{8}) - (.+)$", RegexOptions.Compiled);
-    private static readonly Regex sYearPrefixRegex = new(@"^\(([0-9]{4})\) \S", RegexOptions.Compiled);
+    private static readonly Regex sDatePrefixRegex = new(@"^(\d{8}) - (\S.*)$", RegexOptions.Compiled);
+    private static readonly Regex sYearPrefixRegex = new(@"^\(([0-9]{4})\) (\S.*)$", RegexOptions.Compiled);
 
-    private readonly record struct MediaUpdate(IMediaModel Media, DateTime ReleaseDate, string? NewTitle);
+    private readonly record struct MediaUpdate(IMediaModel Media, DateTime ReleaseDate, string NewTitle);
 
     public async Task UpdateReleaseDates()
     {
@@ -34,41 +34,17 @@ internal class UpdateReleaseDateFeature
                 continue;
             }
 
-            string title = media.Title1 ?? string.Empty;
-
-            Match match = sDatePrefixRegex.Match(title);
-            if (match.Success)
+            if (!TryParseTitle(media.Title1 ?? string.Empty, out DateTime releaseDate, out string newTitle))
             {
-                DateTime releaseDate = ClampToValidDate(match.Groups[1].Value);
-
-                string newTitle = match.Groups[2].Value.Trim();
-                if (string.IsNullOrEmpty(newTitle))
-                {
-                    continue;
-                }
-
-                if (!NeedsUpdate(media, releaseDate, newTitle))
-                {
-                    continue;
-                }
-
-                mediaToUpdate.Add(new(media, releaseDate, newTitle));
                 continue;
             }
 
-            match = sYearPrefixRegex.Match(title);
-            if (match.Success)
+            if (!NeedsUpdate(media.Title1, media.ReleaseDate, releaseDate, newTitle))
             {
-                // Only the release date is derived from the "(yyyy)" prefix, the title is left untouched.
-                int year = Math.Clamp(int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture), DateTime.MinValue.Year, DateTime.MaxValue.Year);
-                DateTime releaseDate = new(year, 1, 1);
-                if (!NeedsUpdate(media, releaseDate, null))
-                {
-                    continue;
-                }
-
-                mediaToUpdate.Add(new(media, releaseDate, null));
+                continue;
             }
+
+            mediaToUpdate.Add(new(media, releaseDate, newTitle));
         }
 
         if (mediaToUpdate.Count == 0)
@@ -84,11 +60,7 @@ internal class UpdateReleaseDateFeature
             DateTime releaseDate = update.ReleaseDate;
             DateTime? currentReleaseDate = media.ReleaseDate;
             stringBuilder.AppendLine($"  {media.Location}");
-            if (update.NewTitle is not null)
-            {
-                stringBuilder.AppendLine($"    Title: {media.Title1}  =>  {update.NewTitle}");
-            }
-
+            stringBuilder.AppendLine($"    Title: {media.Title1}  =>  {update.NewTitle}");
             stringBuilder.AppendLine($"    Release date: {(currentReleaseDate.HasValue ? currentReleaseDate.Value.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture) : "none")}  =>  {releaseDate.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture)}");
         }
 
@@ -110,10 +82,7 @@ internal class UpdateReleaseDateFeature
             try
             {
                 await media.SetReleaseDate(update.ReleaseDate);
-                if (update.NewTitle is not null)
-                {
-                    await media.SetTitle1(update.NewTitle);
-                }
+                await media.SetTitle1(update.NewTitle);
             }
             catch (Exception e)
             {
@@ -140,12 +109,36 @@ internal class UpdateReleaseDateFeature
         }
     }
 
-    private static bool NeedsUpdate(IMediaModel media, DateTime releaseDate, string? newTitle)
+    internal static bool TryParseTitle(string title, out DateTime releaseDate, out string newTitle)
+    {
+        Match match = sDatePrefixRegex.Match(title);
+        if (match.Success)
+        {
+            releaseDate = ClampToValidDate(match.Groups[1].Value);
+            newTitle = match.Groups[2].Value.Trim();
+            return !string.IsNullOrEmpty(newTitle);
+        }
+
+        match = sYearPrefixRegex.Match(title);
+        if (match.Success)
+        {
+            // "(yyyy) " is stripped like the "yyyyMMdd - " prefix, with the release date set to January 1st of that year.
+            int year = Math.Clamp(int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture), DateTime.MinValue.Year, DateTime.MaxValue.Year);
+            releaseDate = new(year, 1, 1);
+            newTitle = match.Groups[2].Value.Trim();
+            return !string.IsNullOrEmpty(newTitle);
+        }
+
+        releaseDate = default;
+        newTitle = string.Empty;
+        return false;
+    }
+
+    internal static bool NeedsUpdate(string? currentTitle, DateTime? currentReleaseDate, DateTime releaseDate, string newTitle)
     {
         // Skip items that would end up with both the title and the release date unchanged.
-        DateTime? currentReleaseDate = media.ReleaseDate;
         bool dateChanged = !currentReleaseDate.HasValue || currentReleaseDate.Value.Date != releaseDate.Date;
-        bool titleChanged = newTitle is not null && !string.Equals(media.Title1, newTitle, StringComparison.Ordinal);
+        bool titleChanged = !string.Equals(currentTitle, newTitle, StringComparison.Ordinal);
         return dateChanged || titleChanged;
     }
 

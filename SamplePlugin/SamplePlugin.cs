@@ -1,9 +1,9 @@
 // Copyright (c) aicd0. All rights reserved.
 // Licensed under the MIT License.
 
-using SinePlayer.SDK.Plugins;
-
 using Microsoft.UI.Xaml.Controls;
+
+using SinePlayer.SDK.Plugins;
 
 namespace SamplePlugin;
 
@@ -19,7 +19,7 @@ public class SamplePlugin : IPlugin
 
     IconSource? IPlugin.Icon => new FontIconSource() { Glyph = "\uE74C" };
 
-    string IPlugin.Version => "1.0.0";
+    string IPlugin.Version => "1.0.1";
 
     void IPlugin.Initialize(IPluginContext context)
     {

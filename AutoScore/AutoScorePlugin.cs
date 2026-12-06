@@ -6,12 +6,12 @@ using System.Collections.Generic;
 using AutoScore.UI;
 using AutoScore.UI.Utils;
 
+using Microsoft.UI.Xaml.Controls;
+
 using SinePlayer.SDK.Plugins;
 using SinePlayer.SDK.Plugins.Media;
 using SinePlayer.SDK.Plugins.UI;
 using SinePlayer.SDK.Plugins.UI.Menu;
-
-using Microsoft.UI.Xaml.Controls;
 
 namespace AutoScore;
 
@@ -25,7 +25,7 @@ public partial class AutoScorePlugin : IPlugin
 
     IconSource? IPlugin.Icon => null;
 
-    string IPlugin.Version => "1.0.0";
+    string IPlugin.Version => "1.0.1";
 
     private readonly AutoScoreCore _core = new();
 

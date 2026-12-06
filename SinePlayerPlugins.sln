@@ -11,6 +11,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SyncTitle", "SyncTitle\Sync
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AutoScore.UI", "AutoScore.UI\AutoScore.UI.csproj", "{94571DF0-3866-4BF0-AE02-F8B864F634FF}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Tests", "Tests", "{DF3A3A6C-4C8A-4C6E-9E4B-6E0A8C7A2F11}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SyncTitle.Tests", "Tests\SyncTitle.Tests\SyncTitle.Tests.csproj", "{DA9E5F6B-7A31-4AE3-83FC-C2617F3873EE}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -33,9 +37,16 @@ Global
 		{94571DF0-3866-4BF0-AE02-F8B864F634FF}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{94571DF0-3866-4BF0-AE02-F8B864F634FF}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{94571DF0-3866-4BF0-AE02-F8B864F634FF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DA9E5F6B-7A31-4AE3-83FC-C2617F3873EE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DA9E5F6B-7A31-4AE3-83FC-C2617F3873EE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DA9E5F6B-7A31-4AE3-83FC-C2617F3873EE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DA9E5F6B-7A31-4AE3-83FC-C2617F3873EE}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{DA9E5F6B-7A31-4AE3-83FC-C2617F3873EE} = {DF3A3A6C-4C8A-4C6E-9E4B-6E0A8C7A2F11}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {133D3229-F2DA-4A36-AA12-7FB3477680BF}

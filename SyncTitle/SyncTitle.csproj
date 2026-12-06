@@ -15,6 +15,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<InternalsVisibleTo Include="SyncTitle.Tests" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<None Update="PluginMeta.json">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>
