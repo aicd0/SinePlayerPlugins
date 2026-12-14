@@ -19,13 +19,7 @@ public partial class AutoScorePlugin : IPlugin
 {
     string IPlugin.Name => "AutoScore";
 
-    string IPlugin.Publisher => "aicd0";
-
-    string IPlugin.Description => "";
-
     IconSource? IPlugin.Icon => null;
-
-    string IPlugin.Version => "1.0.1";
 
     private readonly AutoScoreCore _core = new();
 

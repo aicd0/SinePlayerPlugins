@@ -19,13 +19,7 @@ public class SyncTitlePlugin : IPlugin
 
     string IPlugin.Name => "SyncTitle";
 
-    string IPlugin.Publisher => "aicd0";
-
-    string IPlugin.Description => "";
-
     IconSource? IPlugin.Icon => null;
-
-    string IPlugin.Version => "1.0.1";
 
     void IPlugin.Initialize(IPluginContext context)
     {
